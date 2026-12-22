@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 env = environ.Env()
 
-DEBUG = env("DJANGO_DEBUG", default="true") == "true"
+DEBUG = env.bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 
 ########
@@ -84,28 +84,34 @@ MEDIA_ROOT = ROOT_DIR / "_media"
 # security, etc. #
 ##################
 
-ALLOWED_HOSTS = [
-    # this is a bit convoluted...
-    # it gathers DEFAULT_DOMAIN & CUSTOM_DOMAIN and removes any leading "wwww" (substituting "*" if either doesn't exist)
-    # it then inserts the "." subdomain-wildcard as needed
-    f".{host}" if not (host.startswith(".") or host == "*") else host
-    for host in set(
-        [
-            domain.removeprefix("www")
-            for domain in (
-                env(VAR, default="*") for VAR in ["DEFAULT_DOMAIN", "CUSTOM_DOMAIN"]
-            )
-        ]
-    )
+
+BASE_DOMAINS = [
+    env(var).removeprefix("www.").lstrip(".")
+    for var in ["DEFAULT_DOMAIN", "CUSTOM_DOMAIN"]
+    if env(var, default=None)
 ]
 
-CORS_ALLOW_ALL_ORIGINS = True
+ALLOWED_HOSTS = [f".{domain}" for domain in BASE_DOMAINS]
+CSRF_TRUSTED_ORIGINS = [
+    origin
+    for domain in BASE_DOMAINS
+    for origin in (f"https://{domain}", f"https://www.{domain}")
+]
+
+CORS_ALLOW_ALL_ORIGINS = False
 
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
 
-# SECURE_SSL_REDIRECT = True  # not using b/c of nginx reverse-proxy (as per https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-SECURE_PROXY_SSL_HEADER)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# in theory nginx reverse-proxy sorts outs SECURE_SSL_REDIRECT
+# (as per https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-SECURE_PROXY_SSL_HEADER)
+# but Heroku doesn't automatically do this, so I explicitly set it to True here
+SECURE_SSL_REDIRECT = True
+
+# Optional but forces browsers to ONLY use HTTPS
+SECURE_HSTS_SECONDS = 3600
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 #########
 # Email #
