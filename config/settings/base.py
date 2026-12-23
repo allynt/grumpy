@@ -261,6 +261,13 @@ AUTH_PASSWORD_VALIDATORS = [
 
 ALLOWED_HOSTS = ["*"]  # redefined in environment module
 
+# OpenStreetMap rejects requests w/out a referrer header, and
+# OpenLayers 7.7.2, which is bundled w/ Django 5.x, doesn't include one.
+# (This has subsequently been fixed by https://code.djangoproject.com/ticket/36990)
+# I can get around it by expicitly setting the referrer policy here,
+# which is a good idea anyway.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 # TODO: CORS stuff
 
 #########
