@@ -1,9 +1,8 @@
 import factory
-from factory.faker import (
-    Faker as FactoryFaker,
-)  # note I use FactoryBoy's wrapper of Faker
-from grumpy.core.models import GrumpySettings
+from factory.django import DjangoModelFactory
+from factory.faker import Faker as FactoryFaker
 
+from grumpy.core.models import GrumpySettings
 
 class GrumpySettingsFactory(factory.django.DjangoModelFactory):
     class Meta:
