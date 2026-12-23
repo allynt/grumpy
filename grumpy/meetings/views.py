@@ -11,6 +11,7 @@ from grumpy.core.utils import is_error
 from grumpy.books.models import Book
 from grumpy.meetings.forms import MeetingForm
 from grumpy.meetings.models import Meeting
+from grumpy.meetings.utils import next_last_thursday_at_1900
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,11 @@ class MeetingCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
 
     def get_initial(self):
         random_unread_book = Book.objects.unread().random()
-        return {"book": random_unread_book}
+        meeting_date = next_last_thursday_at_1900()
+        return {
+            "book": random_unread_book,
+            "date": meeting_date,
+        }
 
     def form_valid(self, form):
         response = super().form_valid(form)
